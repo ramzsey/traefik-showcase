@@ -1,0 +1,123 @@
+services:
+  traefik:
+    image: traefik:v3.6
+    container_name: traefik
+    restart: unless-stopped
+    command:
+      - "--api.dashboard=true"
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.file.directory=/etc/traefik/dynamic"
+      - "--providers.file.watch=true"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.redirections.entrypoint.to=:1011"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--entrypoints.web.http.redirections.entrypoint.permanent=true"
+      - "--entrypoints.websecure.address=:443"
+      - "--log.level=INFO"
+      - "--accesslog=true"
+      - "--accesslog.format=json"
+      - "--accesslog.filepath=/var/log/traefik/access.log"
+      - "--accesslog.fields.defaultmode=keep"
+      - "--accesslog.fields.headers.defaultmode=keep"
+    ports:
+      - "127.0.0.1:1010:80"
+      - "127.0.0.1:1011:443"
+      - "127.0.0.1:1012:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./logs:/var/log/traefik
+      - ./certs:/etc/traefik/certs:ro
+      - ./traefik/dynamic:/etc/traefik/dynamic:ro
+    networks:
+      - traefik_net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.dashboard.rule=Host(`traefik.localhost`) || Host(`127.0.0.1`) || Host(`localhost`)"
+      - "traefik.http.routers.dashboard.service=api@internal"
+      - "traefik.http.routers.dashboard.entrypoints=websecure"
+      - "traefik.http.routers.dashboard.tls=true"
+
+  service1:
+    image: nginx:alpine
+    container_name: service1
+    restart: unless-stopped
+    volumes:
+      - ./services/service1:/usr/share/nginx/html:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/service1-ssl.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs/backend.crt:/etc/nginx/certs/backend.crt:ro
+      - ./certs/backend.key:/etc/nginx/certs/backend.key:ro
+      - ./certs/ca.crt:/etc/nginx/certs/ca.crt:ro
+    networks:
+      - traefik_net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.service1.rule=Host(`service1.localhost`)"
+      - "traefik.http.routers.service1.entrypoints=websecure"
+      - "traefik.http.routers.service1.tls=true"
+      - "traefik.http.services.service1.loadbalancer.server.scheme=https"
+      - "traefik.http.services.service1.loadbalancer.server.port=443"
+      - "traefik.http.services.service1.loadbalancer.serversTransport=internal-svc1@file"
+      - "traefik.http.middlewares.svc1-ratelimit.ratelimit.average=30"
+      - "traefik.http.middlewares.svc1-ratelimit.ratelimit.period=1m"
+      - "traefik.http.middlewares.svc1-ratelimit.ratelimit.burst=30"
+      - "traefik.http.routers.service1.middlewares=svc1-ratelimit"
+
+  service2:
+    image: nginx:alpine
+    container_name: service2
+    restart: unless-stopped
+    volumes:
+      - ./services/service2:/usr/share/nginx/html:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/service2-ssl.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs/backend.crt:/etc/nginx/certs/backend.crt:ro
+      - ./certs/backend.key:/etc/nginx/certs/backend.key:ro
+      - ./certs/ca.crt:/etc/nginx/certs/ca.crt:ro
+    networks:
+      - traefik_net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.service2.rule=Host(`service2.localhost`)"
+      - "traefik.http.routers.service2.entrypoints=websecure"
+      - "traefik.http.routers.service2.tls=true"
+      - "traefik.http.services.service2.loadbalancer.server.scheme=https"
+      - "traefik.http.services.service2.loadbalancer.server.port=443"
+      - "traefik.http.services.service2.loadbalancer.serversTransport=internal-svc2@file"
+      - "traefik.http.middlewares.svc2-ratelimit.ratelimit.average=30"
+      - "traefik.http.middlewares.svc2-ratelimit.ratelimit.period=1m"
+      - "traefik.http.middlewares.svc2-ratelimit.ratelimit.burst=30"
+      - "traefik.http.routers.service2.middlewares=svc2-ratelimit"
+
+  service3:
+    image: nginx:alpine
+    container_name: service3
+    restart: unless-stopped
+    volumes:
+      - ./services/service3:/usr/share/nginx/html:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/service3-ssl.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs/backend.crt:/etc/nginx/certs/backend.crt:ro
+      - ./certs/backend.key:/etc/nginx/certs/backend.key:ro
+      - ./certs/ca.crt:/etc/nginx/certs/ca.crt:ro
+    networks:
+      - traefik_net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.service3.rule=Host(`service3.localhost`)"
+      - "traefik.http.routers.service3.entrypoints=websecure"
+      - "traefik.http.routers.service3.tls=true"
+      - "traefik.http.services.service3.loadbalancer.server.scheme=https"
+      - "traefik.http.services.service3.loadbalancer.server.port=443"
+      - "traefik.http.services.service3.loadbalancer.serversTransport=internal-svc3@file"
+      - "traefik.http.middlewares.svc3-ratelimit.ratelimit.average=30"
+      - "traefik.http.middlewares.svc3-ratelimit.ratelimit.period=1m"
+      - "traefik.http.middlewares.svc3-ratelimit.ratelimit.burst=30"
+      - "traefik.http.routers.service3.middlewares=svc3-ratelimit"
+
+networks:
+  traefik_net:
+    name: traefik_net
+    driver: bridge

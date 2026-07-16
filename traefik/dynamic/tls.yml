@@ -1,0 +1,24 @@
+tls:
+  certificates:
+    - certFile: /etc/traefik/certs/edge.crt
+      keyFile: /etc/traefik/certs/edge.key
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /etc/traefik/certs/edge.crt
+        keyFile: /etc/traefik/certs/edge.key
+
+http:
+  serversTransports:
+    internal-svc1:
+      rootCAs:
+        - /etc/traefik/certs/ca.crt
+      serverName: service1
+    internal-svc2:
+      rootCAs:
+        - /etc/traefik/certs/ca.crt
+      serverName: service2
+    internal-svc3:
+      rootCAs:
+        - /etc/traefik/certs/ca.crt
+      serverName: service3
